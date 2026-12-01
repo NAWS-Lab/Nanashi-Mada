@@ -1,61 +1,135 @@
 <!DOCTYPE html>
-<html lang="mg">
+<html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NanashiOS - Tana</title>
+<title>NanashiOS - Réseau Éco Data</title>
 <style>
-body{font-family:Arial;background:#0f0f0f;color:white;text-align:center;margin:0;padding:20px}
-.box{background:#1c1c1c;padding:20px;border-radius:20px;margin:15px 0}
-button{background:#ff0050;color:white;border:none;padding:15px 20px;border-radius:15px;font-size:16px;width:100%;margin:5px 0}
-.green{background:#00c853}
-.orange{background:#ff9800}
-input{width:90%;padding:12px;border-radius:10px;border:none;margin:10px 0}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui;background:#0b1220;color:white;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:28px;font-weight:900} .logo span{color:#22ff88}
+.badge{background:#1a2a44;padding:6px 10px;border-radius:20px;font-size:12px}
+.card{background:#16233a;border-radius:20px;padding:18px;margin-top:16px}
+.big{font-size:52px;font-weight:900;color:#22ff88} .small{opacity:.7;font-size:13px}
+button{width:100%;padding:14px;border:0;border-radius:14px;font-weight:800;font-size:16px;margin-top:10px;cursor:pointer}
+.btn-green{background:#22ff88;color:#000} .btn-dark{background:#2a3a5a;color:white} .btn-orange{background:#ff9d00;color:#000}
+input{width:100%;padding:12px;border-radius:12px;border:0;margin-top:10px;background:#0b1220;color:white}
+.msg{background:#0b1220;padding:10px;border-radius:12px;margin-top:8px;font-size:14px}
+.msg b{color:#22ff88}
+.status{font-size:13px;margin-top:8px}
+.off{color:#ff5c5c} .on{color:#22ff88}
+.progress{height:10px;background:#0b1220;border-radius:10px;overflow:hidden;margin-top:10px}
+.bar{height:100%;background:#22ff88;width:0%}
 </style>
 </head>
 <body>
-<h1>🇲🇬 NanashiOS</h1>
-<p>Fait en France 🇫🇷 pour les Malgaches 🇲🇬</p>
-<p>Antananarivo - Laboratoire NAWS</p>
+<div class="top"><div class="logo">🇲🇬 Nanashi<span>OS</span></div><div class="badge" id="meshStatus">📡 Hors ligne</div></div>
+<p class="small">Réseau Éco Data à Tana - Connecté au boîtier Pi sur place</p>
 
-<div class="box">
-<h2>🎁 Cagnotte Data</h2>
-<h1 id="data">10 Mo</h1>
-<p>Max 3 Mo / jour</p>
-<button class="orange" onclick="watchAd()">▶️ Regarder pub 30s = +5 Mo</button>
-<button class="green" onclick="give()">🎁 Donner 5 Mo</button>
-<button onclick="ask()">🙏 Demander 5 Mo</button>
+<div class="card">
+<div>🎁 CAGNOTTE DATA</div>
+<div class="big"><span id="mo">10</span> Mo</div>
+<div class="small">Solde sauvegardé sur ton téléphone + synchronisé avec le Pi</div>
+<button class="btn-green" onclick="watchAd()">▶️ Regarder pub 30s = +5 Mo</button>
+<div id="timerBox" style="display:none">
+<div class="status" id="timerText">Pub en cours... 30s</div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+</div>
+<div class="status" id="rewardMsg"></div>
 </div>
 
-<div class="box">
-<h2>📩 Chat Éco</h2>
-<input id="msg" placeholder="Soraty eto... / Écris ici...">
-<button onclick="send()">Envoyer - 0,01 Mo</button>
-<p id="chat">👋 Tongasoa eto NanashiOS !</p>
+<div class="card">
+<div>📡 BOÎTIER MESH - RASPBERRY PI</div>
+<div class="status" id="piStatus"><span class="off">● Non connecté au Pi</span></div>
+<input id="piUrl" value="http://192.168.4.1" />
+<button class="btn-dark" onclick="connectPi()">🔌 Connecter Boîtier Pi</button>
+<button class="btn-dark" onclick="syncPi()">🔄 Synchroniser avec Pi</button>
+<div class="small">Sur place: Connecte ton téléphone au WiFi <b>NanashiOS</b> puis clique Connecter.</div>
 </div>
 
-<div class="box">
-<h2>🎥 Vidéo Éco 15s</h2>
-<p>0,5 Mo seulement</p>
-<button>📹 Publier Vidéo 15s</button>
+<div class="card">
+<div>📩 CHAT ÉCO - MESH</div>
+<div id="chatBox"></div>
+<input id="pseudo" placeholder="Ton pseudo (ex: Naina)" />
+<input id="msgInput" placeholder="Écris un message..." />
+<button class="btn-orange" onclick="sendMsg()">Envoyer</button>
+<div class="small">Sans Pi: message gardé en file d'attente. Avec Pi: envoyé à tout le réseau.</div>
 </div>
-
-<div class="box">
-<h2>💰 Abonnement</h2>
-<p><b>1 000 Ar / mois</b></p>
-<button class="green">Payer avec MVola</button>
-<button class="green">Payer avec Orange Money</button>
-<button class="green">Payer avec Airtel Money</button>
-</div>
-
-<p>TikTok : @nanashi-tana</p>
 
 <script>
-let mo=10;
-function watchAd(){mo+=5;document.getElementById('data').innerText=mo+' Mo';alert('Merci ! +5 Mo ajouté');}
-function give(){if(mo>=5){mo-=5;document.getElementById('data').innerText=mo+' Mo';alert('Tu as donné 5 Mo ! Misaotra !');}else{alert('Pas assez de Mo');}}
-function ask(){alert('Demande envoyée à Tana !');}
-function send(){let m=document.getElementById('msg').value;if(m){document.getElementById('chat').innerHTML+='<br>👤 Toi : '+m;document.getElementById('msg').value='';}}
+// --- STORAGE ---
+let mo = parseInt(localStorage.getItem('nanashi_mo') || '10');
+let messages = JSON.parse(localStorage.getItem('nanashi_chat') || '[]');
+let queue = JSON.parse(localStorage.getItem('nanashi_queue') || '[]');
+let PI = localStorage.getItem('nanashi_pi') || 'http://192.168.4.1';
+document.getElementById('piUrl').value = PI;
+
+function save(){ localStorage.setItem('nanashi_mo', mo); localStorage.setItem('nanashi_chat', JSON.stringify(messages)); localStorage.setItem('nanashi_queue', JSON.stringify(queue)); render(); }
+function render(){
+  document.getElementById('mo').innerText = mo;
+  let html = messages.slice(-20).map(m=>`<div class="msg"><b>${m.pseudo}:</b> ${m.text} <div class="small">${m.time}</div></div>`).join('');
+  if(queue.length) html += `<div class="msg">⏳ ${queue.length} message(s) en attente du Pi...</div>`;
+  document.getElementById('chatBox').innerHTML = html || '<div class="small">Aucun message. Sois le premier !</div>';
+}
+
+// --- PUB 30s ---
+function watchAd(){
+  document.getElementById('timerBox').style.display='block';
+  let s=30; let bar=document.getElementById('bar');
+  document.getElementById('rewardMsg').innerText='';
+  let iv=setInterval(()=>{
+    s--; document.getElementById('timerText').innerText='Pub en cours... '+s+'s';
+    bar.style.width=((30-s)/30*100)+'%';
+    if(s<=0){ clearInterval(iv); mo+=5; save();
+      document.getElementById('rewardMsg').innerText='✅ +5 Mo ajoutés ! Nouveau solde: '+mo+' Mo';
+      document.getElementById('timerBox').style.display='none';
+      // Informe le Pi si connecté
+      fetch(PI+'/api/reward',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mo:5,total:mo})}).catch(()=>{});
+    }
+  },1000);
+}
+
+// --- CHAT ---
+function sendMsg(){
+  let pseudo=document.getElementById('pseudo').value.trim()||'Anonyme';
+  let text=document.getElementById('msgInput').value.trim();
+  if(!text) return;
+  let m={pseudo,text,time:new Date().toLocaleTimeString(),ts:Date.now()};
+  messages.push(m);
+  document.getElementById('msgInput').value='';
+  // Essaie d'envoyer au Pi, sinon file d'attente
+  fetch(PI+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(m)})
+  .then(()=>{ document.getElementById('piStatus').innerHTML='<span class="on">● Connecté au Pi - Message envoyé au réseau</span>'; })
+  .catch(()=>{ queue.push(m); document.getElementById('piStatus').innerHTML='<span class="off">● Hors ligne - Message en attente</span>'; });
+  save();
+}
+
+// --- PI ---
+async function connectPi(){
+  PI=document.getElementById('piUrl').value.trim();
+  localStorage.setItem('nanashi_pi',PI);
+  document.getElementById('piStatus').innerText='⏳ Connexion au Pi...';
+  try{
+    let r=await fetch(PI+'/api/ping',{method:'GET'});
+    if(r.ok){ document.getElementById('meshStatus').innerText='📡 Connecté Pi'; document.getElementById('piStatus').innerHTML='<span class="on">● Connecté au Pi '+PI+'</span>'; syncPi(); }
+    else throw new Error();
+  }catch(e){
+    document.getElementById('meshStatus').innerText='📡 Hors ligne';
+    document.getElementById('piStatus').innerHTML='<span class="off">● Pi introuvable. Vérifie WiFi NanashiOS + IP</span>';
+  }
+}
+async function syncPi(){
+  try{
+    // Envoie la file d'attente
+    for(let m of [...queue]){ await fetch(PI+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(m)}); queue.shift(); }
+    // Récupère les messages du Pi
+    let r=await fetch(PI+'/api/chat'); if(r.ok){ let remote=await r.json(); if(Array.isArray(remote)&&remote.length) messages=remote.slice(-50); }
+    // Envoie solde
+    await fetch(PI+'/api/balance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({total:mo})}).catch(()=>{});
+    save(); document.getElementById('piStatus').innerHTML='<span class="on">● Synchronisé avec Pi ✅</span>';
+  }catch(e){ save(); }
+}
+render();
 </script>
 </body>
 </html>
